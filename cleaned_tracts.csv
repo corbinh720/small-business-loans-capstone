@@ -1,0 +1,10 @@
+tract_id,county,state,year,population,median_income,loan_score,loan_growth,business_growth,inclusive_growth_score,minority_women_share
+13063040308,Clayton,Georgia,2025,4262,28422,62,0.0,-16.8,40,4.8
+13063040420,Clayton,Georgia,2025,,,62,0.0,-7.1,44,0.5
+13089023433,DeKalb,Georgia,2025,,,65,0.0,12.0,55,1.0
+13089023443,DeKalb,Georgia,2025,,,62,0.0,1.5,58,3.4
+13089023801,DeKalb,Georgia,2025,4125,81103,53,0.0,18.1,55,0.9
+13121003500,Fulton,Georgia,2025,2074,53889,63,0.0,4.6,52,0.7
+13121005200,Fulton,Georgia,2025,5170,111759,62,0.0,28.8,69,5.6
+13121011202,Fulton,Georgia,2025,3683,44614,58,0.0,-33.6,49,2.8
+13121011901,Fulton,Georgia,2025,,,66,0.0,-8.5,46,2.1
