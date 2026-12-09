@@ -1,10 +1,17 @@
 from datetime import timedelta
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import requests
 from streamlit.testing.v1 import AppTest
 
 from src.backend.cloud import upload, signed_url
+
+
+DASHBOARD = str(
+    Path(__file__).resolve().parents[1]
+    / 'src/frontend/dashboard.py'
+)
 
 
 def test_cloud_upload(monkeypatch):
@@ -72,9 +79,7 @@ def test_dashboard():
     response.json.return_value = sample_records()
 
     with patch('requests.get', return_value=response):
-        app = AppTest.from_file(
-            'src/frontend/dashboard.py'
-        ).run()
+        app = AppTest.from_file(DASHBOARD).run()
 
         assert not app.exception
         assert len(app.metric) == 3
@@ -94,9 +99,7 @@ def test_dashboard_empty():
     response.json.return_value = []
 
     with patch('requests.get', return_value=response):
-        app = AppTest.from_file(
-            'src/frontend/dashboard.py'
-        ).run()
+        app = AppTest.from_file(DASHBOARD).run()
 
         assert not app.exception
         assert app.info[0].value == 'No records available.'
@@ -107,9 +110,7 @@ def test_dashboard_api_error():
         'requests.get',
         side_effect=requests.ConnectionError
     ):
-        app = AppTest.from_file(
-            'src/frontend/dashboard.py'
-        ).run()
+        app = AppTest.from_file(DASHBOARD).run()
 
         assert not app.exception
         assert 'API unavailable' in app.error[0].value
