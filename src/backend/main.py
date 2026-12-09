@@ -1,3 +1,4 @@
+
 """API for aggregate census tract data, not individual lending decisions."""
 import csv
 import os
@@ -44,24 +45,37 @@ def db():
 
 def insert(conn, record):
     marks = ','.join('?' for _ in FIELDS)
-    conn.execute(f'INSERT INTO tracts VALUES ({marks})',
-                 tuple(record.model_dump().values()))
+    conn.execute(
+        f'INSERT INTO tracts VALUES ({marks})',
+        tuple(record.model_dump().values())
+    )
 
 
 def initialize():
     with db() as conn:
-        conn.execute('CREATE TABLE IF NOT EXISTS tracts ('
-                     'tract_id TEXT PRIMARY KEY, county TEXT, state TEXT, '
-                     'year INTEGER, population INTEGER, median_income REAL, '
-                     'loan_score INTEGER, loan_growth REAL, '
-                     'business_growth REAL, inclusive_growth_score INTEGER, '
-                     'minority_women_share REAL)')
-        conn.execute('CREATE INDEX IF NOT EXISTS county_idx ON tracts(county)')
-        conn.execute('CREATE TABLE IF NOT EXISTS metadata (seeded INTEGER)')
+        conn.execute(
+            'CREATE TABLE IF NOT EXISTS tracts ('
+            'tract_id TEXT PRIMARY KEY, county TEXT, state TEXT, '
+            'year INTEGER, population INTEGER, median_income REAL, '
+            'loan_score INTEGER, loan_growth REAL, '
+            'business_growth REAL, inclusive_growth_score INTEGER, '
+            'minority_women_share REAL)'
+        )
+        conn.execute(
+            'CREATE INDEX IF NOT EXISTS county_idx ON tracts(county)'
+        )
+        conn.execute(
+            'CREATE TABLE IF NOT EXISTS metadata (seeded INTEGER)'
+        )
+
         if not conn.execute('SELECT * FROM metadata').fetchone():
             with SEED.open() as file:
                 for row in csv.DictReader(file):
-                    insert(conn, Tract(**{k: v or None for k, v in row.items()}))
+                    insert(
+                        conn,
+                        Tract(**{k: v or None for k, v in row.items()})
+                    )
+
             conn.execute('INSERT INTO metadata VALUES (1)')
 
 
@@ -74,6 +88,11 @@ async def lifespan(app):
 app = FastAPI(title='Small Business Loans', lifespan=lifespan)
 
 
+def require_write_access():
+    if os.getenv('READ_ONLY', 'false').lower() == 'true':
+        raise HTTPException(403, 'Public API is read-only')
+
+
 @app.get('/')
 def home():
     return {'message': 'Aggregate small business lending data'}
@@ -83,6 +102,7 @@ def home():
 def health():
     with db() as conn:
         conn.execute('SELECT 1')
+
     return {'status': 'ok'}
 
 
@@ -90,51 +110,79 @@ def health():
 def list_tracts(county: str | None = None):
     with db() as conn:
         sql = 'SELECT * FROM tracts'
-        rows = conn.execute(sql + ' WHERE county=?', (county,)) if county else (
-            conn.execute(sql))
+
+        if county:
+            rows = conn.execute(
+                sql + ' WHERE county=?',
+                (county,)
+            )
+        else:
+            rows = conn.execute(sql)
+
         return [dict(row) for row in rows]
 
 
 @app.get('/tracts/{tract_id}')
 def get_tract(tract_id: str):
     with db() as conn:
-        row = conn.execute('SELECT * FROM tracts WHERE tract_id=?',
-                           (tract_id,)).fetchone()
+        row = conn.execute(
+            'SELECT * FROM tracts WHERE tract_id=?',
+            (tract_id,)
+        ).fetchone()
+
     if row is None:
         raise HTTPException(404, 'Tract not found')
+
     return dict(row)
 
 
 @app.post('/tracts', status_code=201)
 def create(record: Tract):
+    require_write_access()
+
     try:
         with db() as conn:
             insert(conn, record)
     except sqlite3.IntegrityError:
         raise HTTPException(409, 'Duplicate tract')
+
     return record
 
 
 @app.put('/tracts/{tract_id}')
 def update(tract_id: str, record: Tract):
+    require_write_access()
+
     if tract_id != record.tract_id:
         raise HTTPException(400, 'ID mismatch')
+
     with db() as conn:
-        result = conn.execute('DELETE FROM tracts WHERE tract_id=?',
-                              (tract_id,))
+        result = conn.execute(
+            'DELETE FROM tracts WHERE tract_id=?',
+            (tract_id,)
+        )
+
         if not result.rowcount:
             raise HTTPException(404, 'Tract not found')
+
         insert(conn, record)
+
     return record
 
 
 @app.delete('/tracts/{tract_id}')
 def delete(tract_id: str):
+    require_write_access()
+
     with db() as conn:
-        result = conn.execute('DELETE FROM tracts WHERE tract_id=?',
-                              (tract_id,))
+        result = conn.execute(
+            'DELETE FROM tracts WHERE tract_id=?',
+            (tract_id,)
+        )
+
         if not result.rowcount:
             raise HTTPException(404, 'Tract not found')
+
     return {'deleted': tract_id}
 
 
@@ -145,18 +193,34 @@ def counties():
 
 @app.get('/rankings')
 def rankings():
-    return sorted(list_tracts(), key=lambda row: -row['loan_score'])
+    return sorted(
+        list_tracts(),
+        key=lambda row: -row['loan_score']
+    )
 
 
 @app.get('/statistics')
 def statistics():
     rows = list_tracts()
-    groups = {c: [r['loan_score'] for r in rows if r['county'] == c]
-              for c in counties()}
-    means = {c: sum(v) / len(v) for c, v in groups.items()}
-    return {'count': len(rows), 'county_means': means,
-            'county_counts': {c: len(v) for c, v in groups.items()},
-            'tract_mean': sum(r['loan_score'] for r in rows) / len(rows)
-            if rows else None,
-            'equal_county_mean': sum(means.values()) / len(means)
-            if means else None}
+
+    groups = {
+        c: [r['loan_score'] for r in rows if r['county'] == c]
+        for c in counties()
+    }
+
+    means = {
+        c: sum(v) / len(v)
+        for c, v in groups.items()
+    }
+
+    return {
+        'count': len(rows),
+        'county_means': means,
+        'county_counts': {
+            c: len(v) for c, v in groups.items()
+        },
+        'tract_mean': sum(r['loan_score'] for r in rows) / len(rows)
+        if rows else None,
+        'equal_county_mean': sum(means.values()) / len(means)
+        if means else None
+    }
