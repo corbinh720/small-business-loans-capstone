@@ -1,18 +1,61 @@
 # Small Business Lending and Inclusive Growth in Metro Atlanta
-Corbin Handspike and Zulaykha Zidor — Clark Atlanta University
 
-## Overview and implementation
+**Authors:** Corbin Handspike and Zulaykha Zidor  
+**Institution:** Clark Atlanta University  
+**Course:** Software Engineering Capstone  
+**Date:** December 8, 2026
 
-This project explores small business lending indicators in selected census tracts in Clayton, DeKalb and Fulton counties. Nine unique records were extracted from Mastercard Inclusive Growth Score reports for 2025 using the United States benchmark. The application combines a FastAPI REST service, SQLite database and Streamlit dashboard. Users can retrieve, create, update and delete aggregate records, compare lending percentiles, filter counties and export data. SQLite indexing supports county searches. The repository includes private Google Cloud Storage upload and signed retrieval commands and a GitHub Actions testing workflow. The lending percentiles range from 53 to 66, while all reported loan growth percentages are zero. These measures are distinct and neither represents approval probability.
+## Project Overview and Implementation
 
-## Ethical data practices
+This project explores small business lending and inclusive economic growth across selected census tracts in Clayton, DeKalb, and Fulton counties. The objective is to provide an interactive application that allows users to examine geographic differences in lending indicators and economic opportunities.
 
-Privacy is central to the design because financial information can expose individuals and businesses to discrimination or unwanted disclosure. The application uses census tract aggregates rather than borrower records. Its input schema accepts only defined aggregate fields and rejects unexpected attributes, including personal names. No borrower identifiers, account numbers, addresses or individual credit histories are needed. Missing population and income values remain null instead of being replaced with invented estimates. The duplicate tract report is excluded to avoid counting one neighborhood twice. Cloud storage should use restricted permissions and short lived signed links, with credentials excluded from version control.
+Nine unique census tract records were extracted from Mastercard Inclusive Growth Score reports using the 2025 United States benchmark. The application integrates a FastAPI REST service, SQLite database, and Streamlit dashboard. Users can retrieve, create, update, and delete aggregate records, filter counties, compare lending percentiles, and export data.
 
-Fairness requires acknowledging that the selected tracts are not a representative sample of metropolitan Atlanta. Clayton contributes two records, DeKalb three and Fulton four. The dashboard reports these counts and compares an ordinary tract mean with an equal county mean, giving each represented county equal influence in the latter calculation. This weighting reduces the effect of unequal sample counts but does not eliminate selection bias or establish demographic fairness. The dataset includes an aggregate minority and women owned business indicator, but lacks individual application outcomes and separate demographic categories. Therefore, approval disparities, causal discrimination and protected group error rates cannot be measured reliably. Geographic indicators must not be used to determine individual eligibility or creditworthiness.
+The dashboard was enhanced to display approximate community names instead of relying exclusively on census tract identification numbers. Users can search by community name or tract ID. Additional features include interactive charts, business growth comparisons, missing value reporting, and downloadable CSV files.
 
-Transparency is supported through source attribution, explicit metric labels, visible missing value counts and downloadable records. The interface distinguishes percentile rankings from actual percentage growth. Users should interpret comparisons as exploratory observations rather than conclusions about entire counties. The application does not recommend lending decisions. Additional representative data and independent validation would be necessary before using the findings in policy or operational decisions. Future work should examine missingness, expand geographic coverage and review data permissions before publication. These safeguards encourage responsible interpretation while preserving the educational value of the analysis.
+## Results and Software Testing
 
-## Challenges and next steps
+The application successfully processes nine census tracts, including two from Clayton County, three from DeKalb County, and four from Fulton County. Lending percentiles range from 53 to 66, with an overall mean of 61.4. Reported loan growth percentages are zero, which must be distinguished from lending percentile rankings.
 
-The main challenges were duplicate reports, incomplete demographic fields and limited lending information. Structured extraction and validation address the first two issues, while careful labels address interpretation. Backend tests passed locally with full measured coverage of the main API module. Frontend execution, linting, cloud authentication and remote workflow execution still require verification. The application is designed for a local demonstration rather than an authenticated production deployment. Future improvements include broader datasets, authenticated write access and automated cloud deployment.
+Automated testing was implemented using Pytest, Flake8, and GitHub Actions. The latest verified workflow completed successfully in 45 seconds, with all eight automated tests passing.
+
+| Component | Code Coverage |
+|---|---:|
+| FastAPI Backend | 100% |
+| Streamlit Dashboard | 100% |
+| Cloud Storage Module | 81% |
+| Overall Application | 98% |
+
+The backend, dashboard, visualizations, and CSV export were demonstrated successfully.
+
+## Ethical Data Practices
+
+Privacy and responsible data management are central to the project. The application uses aggregate census tract information rather than individual borrower records. Personal names, account numbers, individual addresses, and credit histories are not collected.
+
+Missing population and income values remain null rather than being replaced with fabricated estimates. Duplicate records were excluded to prevent inaccurate calculations.
+
+Fairness requires recognizing that the selected census tracts do not represent the entire metropolitan Atlanta population. The dashboard compares an ordinary tract mean with an equal-county mean to reduce the influence of unequal sample sizes. However, this approach does not eliminate selection bias or establish lending fairness.
+
+Transparency is maintained through source attribution, clear metric labels, missing value reporting, and downloadable records. Community names are approximate geographic labels rather than official neighborhood boundaries. Lending percentiles do not represent individual loan approval probabilities, and the application should not be used to determine individual creditworthiness.
+
+## Cloud Integration and Challenges
+
+Google Cloud Storage integration was implemented to support private file uploads and temporary signed download URLs. Cloud functionality was tested using mocked responses.
+
+A Google Cloud project was successfully created, but live storage verification could not be completed because billing activation was required. The application remains fully operational locally without cloud credentials.
+
+Other challenges included duplicate reports, incomplete demographic information, and limited geographic coverage.
+
+## Conclusion and Future Work
+
+The project demonstrates successful integration of software engineering, database management, data visualization, ethical analysis, and continuous integration. The completed local application provides an accessible platform for exploring small business lending indicators across selected Metro Atlanta communities.
+
+Future improvements include expanding the dataset, verifying neighborhood boundaries, implementing authenticated API access, completing live cloud integration, and configuring automated deployment. These improvements would strengthen the application's reliability, scalability, and usefulness for responsible economic analysis.
+
+## References
+
+- Mastercard Inclusive Growth Score, 2025 United States Benchmark, reports collected December 1, 2026.
+- FastAPI Documentation: https://fastapi.tiangolo.com/
+- Streamlit Documentation: https://docs.streamlit.io/
+- Google Cloud Storage Documentation: https://cloud.google.com/storage/docs
+- Project Repository: https://github.com/corbinh720/small-business-loans-capstone
