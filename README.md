@@ -1,3 +1,11 @@
+# Small Business Lending | Metro Atlanta
+
+## Project Overview
+
+Clark Atlanta University — Software Engineering Capstone
+
+This project analyzes small business lending and inclusive economic growth across selected census tracts in Clayton, DeKalb, and Fulton counties. The application combines a FastAPI backend, SQLite database, Streamlit dashboard, and Google Cloud Storage integration.
+
 ## Team Roles
 
 ### Corbin Handspike
@@ -18,9 +26,38 @@
 - Application testing
 - Final presentation
 
-## Phase 3 — local setup
+## Application Features
 
-Python 3.11 recommended. From repository root:
+- Interactive Streamlit dashboard
+- County filtering
+- Community name and census tract ID search
+- Lending percentile comparisons
+- Inclusive Growth Score visualizations
+- Business growth analysis
+- Data quality and missing value reporting
+- Filtered CSV downloads
+- REST API with CRUD operations
+- SQLite database integration
+- Google Cloud Storage integration code
+- Automated testing and continuous integration
+
+Community names are approximate geographic labels rather than official neighborhood boundaries. Original census tract IDs are preserved.
+
+## Technology Stack
+
+- Python 3.11
+- FastAPI
+- Streamlit
+- SQLite
+- Pandas
+- Google Cloud Storage
+- Pytest
+- Flake8
+- GitHub Actions
+
+## Phase 3 — Local Setup
+
+Python 3.11 is recommended. From the repository root, run:
 
 ```bash
 python3 -m venv .venv
@@ -29,21 +66,48 @@ pip install -r requirements.txt
 python -m uvicorn src.backend.main:app --reload
 ```
 
-Open http://127.0.0.1:8000/docs for interactive API documentation. In a second terminal activate the same environment and run:
+Open http://127.0.0.1:8000/docs for interactive API documentation.
+
+In a second terminal, activate the same environment and run:
 
 ```bash
+source .venv/bin/activate
 streamlit run src/frontend/dashboard.py
 ```
 
-Open the displayed Streamlit URL. Filter by county or tract ID, compare percentile scores, inspect missing values and export CSV. SQLite seeds once from data/tracts.csv. Set DB_PATH to choose a different database. Delete the local database only if you intend to reset all edits.
+Open the displayed Streamlit URL to access the dashboard.
 
-## API
+Users can filter by county, search by community name or census tract ID, compare percentile scores, inspect missing values, and export filtered data.
 
-GET /, /health, /tracts, /tracts?county=Fulton, /tracts/{tract_id}, /counties, /statistics, /rankings. POST /tracts creates, PUT /tracts/{tract_id} replaces, DELETE /tracts/{tract_id} removes. Use a row from GET /tracts as the JSON request example; change the ID for a new record. Duplicate IDs return 409, missing records 404, invalid scores or extra fields 422. This is a local demonstration API; do not expose write endpoints publicly without authentication.
+SQLite seeds once from `data/tracts.csv`. Set `DB_PATH` to choose a different database. Delete the local database only if you intend to reset all edits.
+
+## API Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | / | Application information |
+| GET | /health | Health check |
+| GET | /tracts | Retrieve census tracts |
+| GET | /tracts?county=Fulton | Filter by county |
+| GET | /tracts/{tract_id} | Retrieve specific tract |
+| GET | /counties | Retrieve counties |
+| GET | /statistics | Retrieve statistics |
+| GET | /rankings | Retrieve rankings |
+| POST | /tracts | Create a record |
+| PUT | /tracts/{tract_id} | Replace a record |
+| DELETE | /tracts/{tract_id} | Delete a record |
+
+Duplicate IDs return 409, missing records return 404, and invalid scores or extra fields return 422.
+
+This is a demonstration API. Write endpoints should not be exposed publicly without authentication.
 
 ## Google Cloud Storage
 
-Create a private bucket with uniform bucket-level access and public access prevention. Set GCS_BUCKET to its name. Configure Application Default Credentials with a dedicated service account granted object access only to that bucket. For signed URLs use signing-capable credentials (a service account key kept outside the repository or an appropriate signing setup). Never commit keys. Confirm source data redistribution permissions before upload.
+The project includes functionality for uploading processed census tract data to Google Cloud Storage and generating temporary signed download URLs.
+
+To configure cloud storage, create a private bucket with uniform bucket-level access and public access prevention. Configure Application Default Credentials using a dedicated service account with appropriate bucket permissions and signing-capable credentials.
+
+Never commit credentials or service account keys to GitHub. Confirm source data redistribution permissions before uploading.
 
 ```bash
 export GCS_BUCKET=your-bucket-name
@@ -51,17 +115,59 @@ python -m src.backend.cloud upload
 python -m src.backend.cloud url
 ```
 
-The URL expires after ten minutes. Cloud access must be verified with your own account. Local operation does not require cloud credentials.
+Signed URLs expire after ten minutes.
 
-## Testing and CI
+### Cloud Integration Status
+
+The Google Cloud project was created successfully. However, live bucket creation and cloud uploads could not be completed because Google Cloud required billing activation.
+
+Cloud functionality was tested using mocked responses. Live cloud integration remains unverified. The local application operates independently of cloud credentials.
+
+## Testing and Continuous Integration
+
+GitHub Actions provides automated testing and code quality checks.
+
+Run tests locally using:
 
 ```bash
-python -m pytest --cov=src.backend.main --cov-report=term-missing --cov-fail-under=90
+python -m pytest tests/ --cov=src --cov-report=term-missing
 flake8 src tests
 ```
 
-GitHub Actions runs these checks on pushes and pull requests. The workflow does not deploy automatically; local demo is the selected deployment approach. Backend coverage is measured separately, not full-stack coverage. Frontend and cloud integration need verification. See docs/final_report.md and docs/demo.md.
+### Latest Testing Results
 
-## Data source
+December 8, 2026 — GitHub Actions Workflow #5
 
-Mastercard Inclusive Growth Score reports, December 1, 2026, 2025 USA benchmark. Page 1 provides overall IGS, population and income; page 3 provides lending percentile, loan growth, new business growth and minority/women-owned business share. Nine unique tracts; blank values are missing. No individual loan approvals are available.
+| Component | Result |
+|---|---|
+| Automated tests | 8 of 8 passed |
+| Overall code coverage | 98% |
+| FastAPI backend coverage | 100% |
+| Streamlit dashboard coverage | 100% |
+| Cloud storage code coverage | 81% |
+| GitHub Actions | Successful |
+| Workflow duration | 45 seconds |
+
+The workflow automatically validates the application. Automated cloud deployment has not been configured.
+
+## Data Source
+
+Mastercard Inclusive Growth Score reports, December 1, 2026, using the 2025 USA benchmark.
+
+The dataset contains nine unique census tracts across three Metro Atlanta counties:
+
+- Clayton County: 2 tracts
+- DeKalb County: 3 tracts
+- Fulton County: 4 tracts
+
+The dataset includes lending percentiles, inclusive growth scores, population, income, loan growth, business growth, and minority-owned and women-owned business indicators.
+
+## Project Results
+
+The dashboard successfully displays and analyzes the nine selected census tracts. The full sample has a mean lending percentile of 61.4.
+
+The application supports interactive filtering, community searches, visual comparisons, data quality reporting, and CSV exports.
+
+## Limitations
+
+- The dataset
